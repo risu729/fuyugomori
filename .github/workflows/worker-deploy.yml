@@ -9,7 +9,6 @@ name: Worker Deploy
       - mise.toml
       - package.json
       - src/**
-      - tasks.toml
       - cloudflare.config.ts
       - wrangler.config.ts
   workflow_dispatch:
