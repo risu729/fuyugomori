@@ -26,6 +26,10 @@ automatically (see [Dependencies](#dependencies)).
 | Build the production Worker | `mise run worker:build` |
 | Validate the build without uploading | `mise run worker:dry-run` |
 
+Tasks live in [`mise.toml`](mise.toml) under `[tasks]`. Put a file task in
+`mise-tasks/`, which mise loads by default, instead of adding a `tasks.toml` or
+`[task_config] includes` (risu, 2026-12-18).
+
 `check` and `test` first generate Worker types with `cf workers types`. That
 task uses mise's task artifact cache: it hashes the Worker configuration,
 sources, dependency locks and tool configuration, skips the generation while
@@ -76,7 +80,7 @@ commit them together with `mise.lock`.
 Merging to `main` deploys production when the change touches the Worker.
 [`worker-deploy.yml`](.github/workflows/worker-deploy.yml) runs on pushes to
 `main` that touch one of its `paths` (sources, Worker configuration,
-`tasks.toml`, `mise.toml`, `package.json`, `bun.lock` and the workflow itself;
+`mise.toml`, `package.json`, `bun.lock` and the workflow itself;
 not `mise.lock`). It repeats the checks and tests, validates the build, and
 deploys. The deployment creates the `Session` Durable Object class and attaches
 the Custom Domain `fuyugomori.takuk.me`. The workflow installs mise and the
