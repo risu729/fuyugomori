@@ -43,11 +43,13 @@ jobs:
         uses: jdx/mise-action@v5.6.2
         with:
           version: 2026.12.12
-          cache: false  # Production deploys must not restore a potentially poisoned cache.
+          # Production deploys must not restore a potentially poisoned cache.
+          cache: false
       - name: Run checks
         run: mise run check --lint
         env:
-          # Read-only job token for arbitre's online lookups of upstream actions.
+          # Read-only job token for arbitre's online lookups of upstream
+          # actions.
           GITHUB_TOKEN: ${{ github.token }}
       - name: Run tests
         run: mise run test
@@ -59,11 +61,14 @@ jobs:
           mode: dry-run
           worker: fuyugomori
           build-mode: production
-      # cf versions upload always refuses a Worker last changed through the API or
-      # dashboard, such as the placeholder that infra creates. Run once with force.
+      # cf versions upload always refuses a Worker last changed through the API
+      # or dashboard, such as the placeholder that infra creates. Run once with
+      # force.
       - name: Force deploy Worker
         if: ${{ inputs.force }}
-        run: bun run cf deploy --prebuilt --mode production --worker fuyugomori --force
+        run: >-
+          bun run cf deploy --prebuilt --mode production --worker fuyugomori
+          --force
         env:
           CI: 'true'
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -75,7 +80,8 @@ jobs:
         if: ${{ !inputs.force }}
         run: |-
           json="$(jq --null-input --compact-output \
-            --arg user "${ABEMA_USER_ID}" --arg password "${ABEMA_ONE_TIME_PASSWORD}" \
+            --arg user "${ABEMA_USER_ID}" --arg password \
+              "${ABEMA_ONE_TIME_PASSWORD}" \
             '{ABEMA_USER_ID: $user, ABEMA_ONE_TIME_PASSWORD: $password}
              | with_entries(select(.value != ""))')"
           if [[ ${json} == "{}" ]]; then json=""; fi
