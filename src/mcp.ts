@@ -121,7 +121,7 @@ export function createAbemaMcpServer(env: Env, principal: string): McpServer {
   );
   const log = (event: string, fields: Record<string, unknown> = {}): void =>
     console.log(JSON.stringify({ event, principal, ...fields }));
-  // One server is built per HTTP request, so every tool call in it shares this.
+  // One server is built per HTTP request, which carries one tool call.
   const limiter = new Limiter(REQUEST_BUDGET, CONCURRENCY);
 
   /** A client with the anonymous device token, or an error result. */
