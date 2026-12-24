@@ -207,7 +207,7 @@ export class BudgetExceeded extends Error {
  * Bounds the requests that one HTTP request to the Worker sends to ABEMA: at
  * most `budget` in total (Workers Free allows 50 subrequests per invocation)
  * and at most `concurrency` in flight. Every tool call answered by that HTTP
- * request, including each message of a JSON-RPC batch, shares one limiter.
+ * request shares one limiter.
  */
 export class Limiter {
   #left: number;

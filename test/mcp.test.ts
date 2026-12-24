@@ -225,7 +225,10 @@ function fakeAbema(): Fake {
 }
 
 async function connect(extra: Partial<Env> = {}) {
-  const client = new Client({ name: "synthetic-agent", version: "1" });
+  const client = new Client(
+    { name: "synthetic-agent", version: "1" },
+    { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+  );
   const transport = new StreamableHTTPClientTransport(new URL("https://fuyugomori.takuk.me/mcp"), {
     fetch: async (url, init) =>
       handleMcp(new Request(url, init), { ...env, ...extra }, "user:synthetic-owner"),
@@ -379,61 +382,52 @@ describe("MCP tools", () => {
     }
   });
 
-  it("shares one request budget across a JSON-RPC batch", async () => {
+  it("refuses MCP versions before 2026-07-28 without calling ABEMA", async () => {
     const fake = fakeAbema();
-    const ids = Array.from({ length: REQUEST_BUDGET }, (_, index) => `8-${index}`);
+    const post = (body: unknown, headers: Record<string, string> = {}) =>
+      handleMcp(
+        new Request("https://fuyugomori.takuk.me/mcp", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/json, text/event-stream",
+            ...headers,
+          },
+          body: JSON.stringify(body),
+        }),
+        env,
+        "user:synthetic-owner",
+      );
     const call = (id: number) => ({
       jsonrpc: "2.0",
       id,
       method: "tools/call",
-      params: { name: "get_series", arguments: { seriesIds: ids } },
+      params: { name: "search_series", arguments: { queries: ["探偵"] } },
     });
-    const initialize = await handleMcp(
-      new Request("https://fuyugomori.takuk.me/mcp", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          accept: "application/json, text/event-stream",
+    const old = { "mcp-protocol-version": "2025-11-25" };
+    const responses = await Promise.all([
+      post({
+        jsonrpc: "2.0",
+        id: 0,
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-11-25",
+          capabilities: {},
+          clientInfo: { name: "t", version: "1" },
         },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 0,
-          method: "initialize",
-          params: {
-            protocolVersion: "2025-06-18",
-            capabilities: {},
-            clientInfo: { name: "t", version: "1" },
-          },
-        }),
       }),
-      env,
-      "user:synthetic-owner",
-    );
-    const protocol = initialize.headers.get("mcp-protocol-version") ?? "2025-06-18";
-    const before = fake.requests.length;
-    const response = await handleMcp(
-      new Request("https://fuyugomori.takuk.me/mcp", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          accept: "application/json, text/event-stream",
-          "mcp-protocol-version": protocol,
-        },
-        body: JSON.stringify([call(1), call(2)]),
-      }),
-      env,
-      "user:synthetic-owner",
-    );
-    // The legacy batch path answers over SSE: one `data:` line per message or batch.
-    const replies = (await response.text())
-      .split("\n")
-      .filter((line) => line.startsWith("data:"))
-      .flatMap((line) => JSON.parse(line.slice(5)) as { id: number } | { id: number }[]);
-    expect(replies.map((reply) => reply.id).sort()).toEqual([1, 2]);
-    const abemaRequests = fake.requests
-      .slice(before)
-      .filter((request) => request.includes("/v1/video/series/"));
-    expect(abemaRequests.length).toBeLessThanOrEqual(REQUEST_BUDGET);
-    expect(abemaRequests.length).toBeGreaterThan(REQUEST_BUDGET / 2);
+      post(call(1), old),
+    ]);
+    expect(responses.map((response) => response.status)).toEqual([400, 400]);
+    for (const reply of await Promise.all(responses.map((response) => response.json()))) {
+      expect(reply).toMatchObject({
+        error: { code: -32022, data: { supported: ["2026-07-28"] } },
+      });
+    }
+    // JSON-RPC batches are gone from MCP 2026-07-28, so the version does not matter.
+    const batch = await post([call(2), call(3)], old);
+    expect(batch.status).toBe(400);
+    expect(await batch.json()).toMatchObject({ error: { code: -32600 } });
+    expect(fake.requests).toEqual([]);
   });
 });
