@@ -13,10 +13,9 @@ import {
 import { accountToken, deviceToken, forgetAccountToken } from "./tokens.ts";
 
 /**
- * Requests to ABEMA per HTTP request, shared by every tool call in it (a
- * JSON-RPC batch included). Workers Free allows 50 subrequests per invocation;
- * the session object, device registration, login and Access key fetch use the
- * rest.
+ * Requests to ABEMA per HTTP request, which carries one tool call. Workers Free
+ * allows 50 subrequests per invocation; the session object, device registration,
+ * login and Access key fetch use the rest.
  */
 export const REQUEST_BUDGET = 40;
 /** Requests in flight at once, to keep the load on ABEMA small. */
@@ -122,7 +121,7 @@ export function createAbemaMcpServer(env: Env, principal: string): McpServer {
   );
   const log = (event: string, fields: Record<string, unknown> = {}): void =>
     console.log(JSON.stringify({ event, principal, ...fields }));
-  // One server is built per HTTP request, so every tool call in it shares this.
+  // One server is built per HTTP request, which carries one tool call.
   const limiter = new Limiter(REQUEST_BUDGET, CONCURRENCY);
 
   /** A client with the anonymous device token, or an error result. */
@@ -326,7 +325,7 @@ export function createAbemaMcpServer(env: Env, principal: string): McpServer {
 
 export async function handleMcp(request: Request, env: Env, principal: string): Promise<Response> {
   const handler = createMcpHandler(() => createAbemaMcpServer(env, principal), {
-    legacy: "stateless",
+    legacy: "reject",
     responseMode: "json",
     maxRequestBodySize: 64 * 1024,
   });
