@@ -6,7 +6,6 @@ export default defineConfig({
     name: "fuyugomori",
     entrypoint,
     compatibilityDate: "2026-12-01",
-    domains: ["fuyugomori.takuk.me"],
     // ABEMA serves Japan only. Fetch handlers run in the Cloudflare data center
     // closest to AWS Tokyo, which ABEMA's region check sees as JP (README.md).
     placement: {
@@ -18,8 +17,8 @@ export default defineConfig({
     env: {
       SESSION: bindings.durableObject({ worker: "fuyugomori", exportName: "Session" }),
     },
-    // Equal to cf's default while domains are set. Kept explicit so that removing
-    // the domain can never expose workers.dev; only the Custom Domain may serve.
+    // Always set this: without a route or domain in this file, cf turns workers.dev
+    // on by default. risu729/infra manages the hostname.
     workersDev: false,
     previewUrls: false,
     observability: {

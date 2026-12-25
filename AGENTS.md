@@ -85,11 +85,12 @@ Merging to `main` deploys production when the change touches the Worker.
 `main` that touch one of its `paths` (sources, Worker configuration,
 `mise.toml`, `package.json`, `bun.lock` and the workflow itself;
 not `mise.lock`). It repeats the checks and tests, validates the build, and
-deploys. The deployment creates the `Session` Durable Object class and attaches
-the Custom Domain `fuyugomori.takuk.me`. The workflow installs mise and the
-tools with `cache: false`, like the release jobs of the shared configuration
-repositories, so a deploy never restores a cache entry that another workflow
-run wrote.
+deploys. The deployment creates the `Session` Durable Object class.
+[infra](https://github.com/risu729/infra) manages the hostname
+`fuyugomori.takuk.me`; do not declare it in `cloudflare.config.ts`. The workflow
+installs mise and the tools with `cache: false`, like the release jobs of the
+shared configuration repositories, so a deploy never restores a cache entry that
+another workflow run wrote.
 
 `cf versions upload` always refuses a Worker whose last change came through
 the API or the dashboard: the placeholder that infra creates, a rename, or a
