@@ -16,7 +16,7 @@ app.use(async (c, next) => {
   c.header("Referrer-Policy", "no-referrer");
 });
 
-// Serve only the Custom Domain over HTTPS on its default port.
+// Serve only HOST over HTTPS on its default port.
 app.use(async (c, next) => {
   const url = new URL(c.req.url);
   if (url.protocol !== "https:" || url.hostname !== HOST || url.port) {

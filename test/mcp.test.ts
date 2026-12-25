@@ -64,7 +64,7 @@ describe("Access authentication", () => {
     ]);
   });
 
-  it("serves only /mcp on the Custom Domain, behind Access", async () => {
+  it("serves only /mcp on its hostname, behind Access", async () => {
     const worker = exports.default;
     const status = async (url: string, init: RequestInit = {}) =>
       (await worker.fetch(new Request(url, init))).status;
